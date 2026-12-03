@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"gotransferfiles/helper"
 	mystrings "gotransferfiles/mycustomstrings"
+	"io"
 	"os"
 	"strings"
 )
@@ -13,6 +14,7 @@ func main() {
 	var mode string
 	var bytes_sent int
 	var hash string
+	var filename string
 	var err error
 
 	prog_name = mystrings.RecoverStringFromNegativeIndex(strings.Split(os.Args[0], "/"), -1)
@@ -23,9 +25,18 @@ func main() {
 		mode = os.Args[1]
 	}
 
+	if mode == "send" && len(os.Args) != 3 {
+		helper.Usage(prog_name)
+	}
+
 	switch mode {
 	case "send":
-		bytes_sent, hash, err = SendFile()
+		if len(os.Args) != 3 {
+			helper.Usage(prog_name)
+			os.Exit(1)
+		}
+		filename = os.Args[2]
+		bytes_sent, hash, err = SendFile(filename)
 		if err != nil {
 			fmt.Println(err)
 			return
@@ -33,13 +44,48 @@ func main() {
 		fmt.Printf("Hash of file: %s\n", hash)
 		fmt.Printf("Bytes sent: %d\n", bytes_sent)
 	case "recv":
+		err = RecvFiles()
+		if err != nil {
+			fmt.Println(err)
+			return
+		}
+		return
 	}
 
 }
 
-func SendFile() (bytes_sent int, hash string, err error) {
-	bytes_sent = 1
-	hash = "example_hash"
-	err = nil
+func SendFile(filename string) (bytes_sent int, hash string, err error) {
+	var chunk_size = 1460
+	var file *os.File
+	var buffer []byte
+	var bytes_readed int
+
+	hash = ""
+	bytes_sent = 0
+
+	file, err = os.Open(filename)
+	if err != nil {
+		return
+	}
+	defer file.Close()
+
+	buffer = make([]byte, chunk_size)
+
+	for {
+		bytes_readed, err = io.ReadFull(file, buffer)
+
+		fmt.Printf("Bytes readed:%d\n", bytes_readed)
+
+		if err == io.EOF || err == io.ErrUnexpectedEOF {
+			break
+		}
+	}
+
+	fmt.Printf("Hash: %s", hash)
+
 	return
+}
+
+func RecvFiles() (err error) {
+	return nil
 }
