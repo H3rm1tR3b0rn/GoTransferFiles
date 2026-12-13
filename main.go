@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"gotransferfiles/functions"
 	"gotransferfiles/helper"
 	mystrings "gotransferfiles/mycustomstrings"
 	"io"
@@ -17,7 +18,7 @@ func main() {
 	var filename string
 	var err error
 
-	prog_name = mystrings.RecoverStringFromNegativeIndex(strings.Split(os.Args[0], "/"), -1)
+	prog_name = mystrings.NegIndex(strings.Split(os.Args[0], "/"), -1)
 
 	if len(os.Args) < 2 {
 		helper.Usage(prog_name)
@@ -41,8 +42,9 @@ func main() {
 			fmt.Println(err)
 			return
 		}
-		fmt.Printf("Hash of file: %s\n", hash)
-		fmt.Printf("Bytes sent: %d\n", bytes_sent)
+		fmt.Printf("Filename     : %s\n", filename)
+		fmt.Printf("Hash of file : %s\n", hash)
+		fmt.Printf("Bytes sent   : %d\n", bytes_sent)
 	case "recv":
 		err = RecvFiles()
 		if err != nil {
@@ -58,9 +60,8 @@ func SendFile(filename string) (bytes_sent int, hash string, err error) {
 	var chunk_size = 1460
 	var file *os.File
 	var buffer []byte
-	var bytes_readed int
 
-	hash = ""
+	hash, err = functions.CalcSha256(filename)
 	bytes_sent = 0
 
 	file, err = os.Open(filename)
@@ -71,18 +72,23 @@ func SendFile(filename string) (bytes_sent int, hash string, err error) {
 
 	buffer = make([]byte, chunk_size)
 
-	for {
-		bytes_readed, err = io.ReadFull(file, buffer)
+	// Create socket
+	// Send filename
+	// Send hash
+	// Send bytes from file
 
-		fmt.Printf("Bytes readed:%d\n", bytes_readed)
+	for {
+		_, err = io.ReadFull(file, buffer)
+
+		//fmt.Printf("Bytes readed:%d\n", bytes_readed)
 
 		if err == io.EOF || err == io.ErrUnexpectedEOF {
 			break
 		}
 	}
 
-	fmt.Printf("Hash: %s", hash)
-
+	// Close socket
+	err = nil
 	return
 }
 
